@@ -1,0 +1,41 @@
+name: Build InstaGlassBar (dylib + deb)
+on:
+  workflow_dispatch:
+    inputs:
+      ipa_url:
+        description: "Optional: direct link to your own decrypted Instagram IPA, to also get an injected IPA"
+        required: false
+        type: string
+env:
+  THEOS: ${{ github.workspace }}/theos
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: levibostian/action-hide-sensitive-inputs@v1
+      - uses: maxim-lobanov/setup-xcode@v1
+        with: { xcode-version: latest-stable }
+      - uses: actions/checkout@v5
+        with: { repository: theos/theos, path: theos, submodules: recursive }
+      - run: brew install make dpkg ldid
+      - name: Build
+        run: |
+          set -o pipefail
+          env -u MAKELEVEL gmake clean package FINALPACKAGE=1 2>&1 | tee build.log
+          mkdir -p out
+          cp "$(find .theos -name 'InstaGlassBar.dylib' | head -1)" out/
+          cp packages/*.deb out/
+          cp build.log out/
+          vtool -show-build out/InstaGlassBar.dylib
+      - name: Inject into your own Instagram IPA (optional)
+        if: inputs.ipa_url != ''
+        run: |
+          python3 -m pip install --break-system-packages git+https://github.com/asdfzxcvbn/pyzule-rw.git
+          curl -fsSL "${{ inputs.ipa_url }}" -o ig.ipa
+          cyan -i ig.ipa -o out/Instagram-glassbar.ipa -f packages/*.deb -s --overwrite
+      - uses: actions/upload-artifact@v5
+        with:
+          name: instaglassbar
+          path: out/*
+          if-no-files-found: error
