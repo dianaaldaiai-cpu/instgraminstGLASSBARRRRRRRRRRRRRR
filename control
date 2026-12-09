@@ -1,0 +1,8 @@
+Package: com.example.instaglassbar
+Name: InstaGlassBar
+Version: 1.0.0
+Architecture: iphoneos-arm
+Description: Transparent floating glass tab bar for Instagram
+Maintainer: you
+Author: you
+Section: Tweaks
